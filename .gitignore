@@ -275,3 +275,6 @@ reports/*
 !reports/README.md
 *.xls
 *.xlsx
+
+# Isolated instructor installation (never distribute environments)
+.venv-instructor/

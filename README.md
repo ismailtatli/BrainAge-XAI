@@ -1,5 +1,23 @@
 # BrainAge-XAI
 
+## Quick Start / Hızlı başlangıç
+
+**Instructor delivery requires source code + a separately authorized private runtime ZIP.**
+GitHub's source download does not include the accepted weights, calibration/reference
+or templates. Install **Python 3.11.17**, extract the source folder, then follow
+[INSTALLATION.md — macOS / Windows, English / Türkçe](INSTALLATION.md).
+
+- macOS: `bash setup-macos.command --runtime-zip "/path/runtime.zip" --sha256 "OWNER_SHA256" --device cpu`,
+  then `bash launch-macos.command`.
+- Windows Command Prompt: `setup-windows.cmd --runtime-zip "C:\path\runtime.zip" --sha256 "OWNER_SHA256" --device cpu`,
+  then `launch-windows.cmd` (**native Windows validation pending**).
+- Open **http://127.0.0.1:8501**; select English/Türkçe, upload an authorized MRI,
+  enter age, inspect BAG/Grad-CAM and download PDF/JSON. No training is needed.
+
+Setup uses a separate environment, preserves existing files and verifies frozen
+checksums. Keep the runtime ZIP private; it contains validation participant identifiers.
+
+
 **Structural MRI brain-age estimation, research reference context and explainable
 model reporting — in a private local workflow.**
 
