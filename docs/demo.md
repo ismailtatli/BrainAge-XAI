@@ -48,7 +48,22 @@ For another local config, set `BRAINAGE_INFERENCE_CONFIG` before launch.
 3. Inspect the raw and corrected estimates, BAG/reference context and QC warnings.
 4. Inspect the representative three views and expand the complete 15-slice gallery.
 5. Explicitly download the PDF, JSON or complete XAI package if required.
-6. Clear the analysis when finished.
+6. Use **Language / Dil** to select English or Turkish; the completed analysis
+   remains the same, and PDF/XAI-package PDF content follows the selected language.
+   JSON retains the stable technical schema. Embedded image labels and some
+   technical messages remain in English.
+7. Clear the analysis when finished.
+
+The **About the project / Proje hakkında** expander is closed initially. Its two
+presentation tabs explain data preparation, registration, model architecture,
+training, evaluation, BAG, XAI and the demo. Opening it does not run inference.
+For a live academic demonstration, prepare an age-matched training-cohort MRI
+beforehand and clearly distinguish the demo from held-out test evidence.
+
+Individual PDF reports follow a stepwise sequence: age prediction and adjustment,
+three fixed representative attribution views, then research context, limitations,
+references and provenance. Additional appendix pages may be used for long
+technical notes. The English CLI default is unchanged.
 
 Chronological age is required for BAG and reference reporting; it is **not an MRI
 model input**. Filename, participant identity, site and sex do not affect prediction.
@@ -94,7 +109,10 @@ embedded. MRI-derived images remain sensitive even without identifiers.
 Raw BAG is prediction minus age. Corrected BAG subtracts the frozen validation
 age trend; corrected brain age is age plus corrected BAG, **not a medical
 measurement**. Positive/negative BAG means older-/younger-looking relative to the
-learned research reference; there are no healthy/unhealthy or disease-risk cutoffs.
+learned research reference; there are no healthy/unhealthy or disease-risk cutoffs. The UI/report uses an
+absolute corrected BAG of at most one year only as a descriptive near-age
+convention, not a validated clinical threshold. Literature context describes
+group-level associations, not individual diagnoses or measured causes.
 
 The validation reference percentile is not a clinical norm. The empirical interval
 uses validation residual quantiles and does not guarantee conditional coverage.
