@@ -16,6 +16,7 @@ from pypdf import PdfReader
 
 from brainage_xai.inference import cli, config, pipeline
 from brainage_xai.inference.config import CONTRACT_SHA256, ROOT, RuntimeUnavailable
+from brainage_xai.inference.reports import pdf_report, research_copy
 from brainage_xai.inference.result import (
     AGE_WARNING,
     InferenceResult,
@@ -260,7 +261,11 @@ def test_xai_mapping_all_fifteen_and_representatives(bundle):
 def test_pdf_contains_results_disclaimer_and_no_identifier(bundle):
     pdf = PdfReader(io.BytesIO(bundle.files["report.pdf"]))
     text = "\n".join(page.extract_text() for page in pdf.pages)
-    assert len(pdf.pages) >= 2
+    assert len(pdf.pages) == 3
+    assert "Research result summary" in pdf.pages[0].extract_text()
+    assert "Representative model attributions" in pdf.pages[1].extract_text()
+    assert len(pdf.pages[1].images) == 3
+    assert "Provenance and integrity" in pdf.pages[2].extract_text()
     for phrase in [
         "58.00",
         "+8.00",
@@ -479,3 +484,74 @@ def test_invalid_new_submission_clears_previous_result(bundle, tmp_path, monkeyp
     assert not app.exception
     assert "analysis_bundle" not in app.session_state
     assert any("Provide one MRI" in warning.value for warning in app.warning)
+
+
+@pytest.mark.parametrize(
+    ("bag", "direction"),
+    [
+        (-8.0, "lower"),
+        (-1.01, "lower"),
+        (-1.0, "near"),
+        (0.0, "near"),
+        (1.0, "near"),
+        (1.01, "higher"),
+        (8.0, "higher"),
+    ],
+)
+@pytest.mark.parametrize("language", ["en", "tr"])
+def test_research_interpretation_direction_and_limits(bag, direction, language):
+    copy = research_copy(SimpleNamespace(corrected_BAG=bag), language)
+    assert copy["direction"] == direction
+    assert all(copy[key] for key in ("title", "meaning", "context", "boundary", "caution"))
+    amount = f"{abs(bag):.2f}"
+    if language == "tr":
+        amount = amount.replace(".", ",")
+    assert amount in copy["meaning"]
+    assert ("klinik eşik" if language == "tr" else "clinical cutoff") in copy["boundary"]
+    assert ("belirlemez" if language == "tr" else "cannot identify") in copy["caution"]
+
+
+def test_turkish_pdf_preserves_result_and_privacy(bundle):
+    original = bundle.result.to_json()
+    pdf = PdfReader(io.BytesIO(pdf_report(bundle.result, bundle.files, language="tr")))
+    pages = [" ".join(page.extract_text().split()) for page in pdf.pages]
+    text = " ".join(pages)
+    assert len(pages) >= 3
+    assert "Beyin yaşı analiz özeti" in pages[0]
+    assert "Temsilci model atıfları" in pages[1]
+    assert len(pdf.pages[1].images) == 3
+    for phrase in ("58,00", "+8,00", "BAG tanı değildir", "6,094", "Kaynak ve bütünlük"):
+        assert phrase in text
+    assert "DO-NOT-RETAIN-ID" not in text and "/Users/" not in text
+    assert not pdf.attachments
+    assert bundle.result.to_json() == original
+
+
+def test_streamlit_language_switch_preserves_analysis(bundle, tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    def unexpected_inference(*args, **kwargs):
+        pytest.fail("Changing presentation language must not invoke inference")
+
+    monkeypatch.setattr(pipeline, "infer_upload", unexpected_inference)
+    monkeypatch.setenv("BRAINAGE_INFERENCE_CONFIG", str(tmp_path / "missing.yaml"))
+    app = AppTest.from_file(str(ROOT / "app/streamlit_app.py"))
+    app.session_state["analysis_bundle"] = bundle
+    app.run(timeout=30)
+    assert not app.exception
+    assert any(t.label == "1 · Data and models" for t in app.tabs)
+    original = bundle.result.to_json()
+    app.selectbox(key="ui_language").set_value("tr").run(timeout=30)
+    assert not app.exception
+    assert any(t.label == "1 · Veri ve modeller" for t in app.tabs)
+    assert any(m.label == "Düzeltilmiş BAG" for m in app.metric)
+    assert len(app.get("download_button")) == 3
+    assert app.session_state["analysis_bundle"].result.to_json() == original
+    key, report = app.session_state["localized_pdf"]
+    assert key == (bundle.result.analysis_id, "tr")
+    assert "Beyin yaşı analiz özeti" in PdfReader(io.BytesIO(report)).pages[0].extract_text()
+    app.selectbox(key="ui_language").set_value("en").run(timeout=30)
+    assert not app.exception
+    assert any(m.label == "Corrected BAG" for m in app.metric)
+    assert app.session_state["localized_pdf"][0] == (bundle.result.analysis_id, "en")
+    assert app.session_state["analysis_bundle"].result.to_json() == original

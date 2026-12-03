@@ -58,3 +58,19 @@ against the frozen results.
 
 Detailed machine-readable test, integrity and smoke records are kept locally under
 `artifacts/integration/final_application_v1/` and are not distributed.
+
+
+## December 2026 presentation update
+
+On 2026-12-02/03, local terminal output recorded the bilingual report smoke,
+project overview smoke, frozen runtime checks, and the full 315-test suite
+passing (most recent baseline: 16.07 seconds). Ruff and pip check also passed.
+The changes are presentation-only; these are engineering checks, not new
+training, calibration, or locked-test performance results. The historical real
+MRI smoke documented above predates the latest presentation changes.
+
+The publication cleanup separates the static overview markup and shared CSS
+from the Streamlit application and adds synthetic tests for descriptive BAG
+directions, Turkish PDF output, and language switching without new inference.
+The final commit must be validated locally before publication; these added
+checks are not claimed to have passed on the basis of earlier logs.

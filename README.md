@@ -6,12 +6,25 @@ model reporting — in a private local workflow.**
 BrainAge-XAI is an academic research prototype integrating audited IXI data,
 frozen MRI preprocessing, a 2.5D multi-view ResNet18, locked evaluation,
 validation-only age-bias correction and Grad-CAM. A shared inference service powers
-a local Streamlit application and reproducible CLI, with individual PDF/JSON reports.
+a local bilingual Streamlit application and reproducible CLI, with individual PDF/JSON reports.
 
 **Research only. BAG is not a diagnosis.** The model was trained/evaluated on IXI;
 external clinical validity has not been established. Corrected brain age is a
 bias-adjusted model estimate, not a medical measurement. There are no diagnostic,
 healthy/unhealthy or disease-risk thresholds.
+
+## Application at a glance
+
+- English and Turkish interface and localized individual PDF reports; English is
+  the default. The same completed analysis is reused when switching language.
+- A collapsed, two-part **About the project** presentation explains the dataset,
+  registration experiments, architectures, training and evaluation.
+- Raw age prediction, corrected BAG, research reference percentile, empirical
+  interval, all 15 Grad-CAM maps, quality warnings and provenance.
+- Literature-linked, non-diagnostic interpretation of higher, lower and near-age
+  BAG estimates. The ±1-year near-age convention is descriptive, not a clinical threshold.
+- PDF, stable technical JSON and a complete XAI export. The CLI retains its
+  English default; some embedded MRI labels and technical messages remain English.
 
 ## Accepted scientific evidence
 
@@ -98,6 +111,7 @@ participant filename is embedded. The Python API is documented in
 
 ```text
 app/streamlit_app.py          Local research application
+app/project_overview/       Static bilingual presentation HTML and shared CSS
 configs/inference.*.yaml      Public runtime contract/example; ignored local paths
 configs/runtime-constraints.txt  Verified application/scientific environment
 src/brainage_xai/
@@ -145,6 +159,16 @@ intervals are not clinical confidence intervals and must not be confused with th
 overall MAE bootstrap CI. Grad-CAM is attribution, not pathology localization,
 causality or diagnosis. External/cognitive-outcome validation, brain masking,
 stronger attribution validation and volumetric modeling remain **future work**.
+
+## Data and code availability
+
+- Source: <https://github.com/ismailtatli/BrainAge-XAI>
+- IXI dataset (separate download): <https://brain-development.org/ixi-dataset/>
+
+The repository distributes source code, scientific protocols and aggregate
+results, not participant-level data or the accepted model checkpoint. Cite a
+specific Git commit for reproducibility. A clone alone is not a runnable
+pretrained release; the pinned local resources described above are required.
 
 ## Academic documentation
 
