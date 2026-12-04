@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = ROOT / ".venv-instructor"
+PREVIEW_ENV = ROOT / ".venv-preview"
 PYTHON_VERSION = "3.11.17"
 
 
@@ -86,8 +87,8 @@ def install_archive(archive, expected):
                 raise ValueError(f"Installed artifact checksum mismatch: {name}")
 
 
-def env_python():
-    return ENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+def env_python(environment=None):
+    return (environment or ENV) / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
 def run(command):
@@ -148,6 +149,31 @@ def setup(args):
     print("Setup complete / Kurulum tamamlandı. Run the launch script / Başlatma betiğini açın.")
 
 
+def verify_preview():
+    # No runtime config, checkpoint, reference distribution or template is read.
+    from brainage_xai.inference.config import ROOT as installed_root
+
+    if installed_root.resolve() != ROOT.resolve():
+        raise ValueError("Installed package belongs to another source copy")
+    for line in (ROOT / "configs/runtime-constraints.txt").read_text().splitlines():
+        if "==" in line:
+            name, version = line.split("==")
+            if name not in {"pytest", "ruff", "pypdf"}:
+                if importlib.metadata.version(name) != version:
+                    raise ValueError(f"Preview dependency required: {name}=={version}")
+    print("INTERFACE_PREVIEW=PASS | synthetic UI only | no private runtime required")
+
+
+def setup_preview():
+    if PREVIEW_ENV.exists():
+        raise FileExistsError(".venv-preview already exists; launch it or use a fresh source copy")
+    venv.EnvBuilder(with_pip=True).create(PREVIEW_ENV)
+    run([env_python(PREVIEW_ENV), "-m", "pip", "install", "--no-cache-dir",
+         "-c", ROOT / "configs/runtime-constraints.txt", "-e", ".[modeling,app]"])
+    run([env_python(PREVIEW_ENV), "-m", "pip", "check"])
+    run([env_python(PREVIEW_ENV), Path(__file__), "preview", "--check"])
+
+
 def package(args):
     from brainage_xai.inference.config import load_runtime_config
 
@@ -190,10 +216,14 @@ def main(argv=None):
     p.add_argument("--runtime-zip", type=Path, required=True)
     p.add_argument("--sha256", required=True)
     p.add_argument("--device", choices=["auto", "cpu", "mps"], default="auto")
+    sub.add_parser("preview-setup", help="Install interface-only preview without private artifacts")
     sub.add_parser("verify", help="Verify frozen resources/software without inference")
     p = sub.add_parser("launch", help="Verify then start the existing bilingual app")
     p.add_argument("--port", type=int, default=8501)
     p.add_argument("--check", action="store_true", help="Check readiness without starting a server")
+    p = sub.add_parser("preview", help="Launch synthetic preview; no inference or exports")
+    p.add_argument("--port", type=int, default=8501)
+    p.add_argument("--check", action="store_true")
     p = sub.add_parser("package", help="Owner only: create a private six-artifact ZIP")
     p.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -202,16 +232,24 @@ def main(argv=None):
             raise ValueError(f"Python {PYTHON_VERSION} required; found {platform.python_version()}")
         if args.command == "setup":
             setup(args)
+        elif args.command == "preview-setup":
+            setup_preview()
         elif args.command == "package":
             package(args)
         else:
-            verify_runtime()
-            if args.command == "launch" and not args.check:
+            if args.command == "preview":
+                verify_preview()
+            else:
+                verify_runtime()
+            if args.command in {"launch", "preview"} and not args.check:
                 if not 1 <= args.port <= 65535:
                     raise ValueError("Port must be between 1 and 65535")
                 env = dict(os.environ, BRAINAGE_INFERENCE_CONFIG=str(
                     ROOT / "configs/inference.local.yaml"
                 ))
+                env.pop("BRAINAGE_INTERFACE_PREVIEW", None)
+                if args.command == "preview":
+                    env["BRAINAGE_INTERFACE_PREVIEW"] = "1"
                 subprocess.run([
                     sys.executable, "-m", "streamlit", "run", str(ROOT / "app/streamlit_app.py"),
                     "--server.address", "127.0.0.1", "--server.port", str(args.port),

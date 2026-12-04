@@ -7,10 +7,79 @@ provided **runtime ZIP plus SHA-256** from the project owner. GitHub's source ZI
 and v1.0.0 do not include the trained checkpoint, calibration/reference or templates.
 This delivery tooling does not change v1.0.0 or the article baseline
 `1c593b09d18684def4e98a3b327539537e4148b9`.
-Use a source archive containing these delivery additions; the historical v1.0.0
-source alone does not contain the new setup/launch scripts. The owner must approve
-and publish the public-safe delivery changes separately before a GitHub download
-can include them. The private runtime must not be a public release asset.
+PR #6's full-application delivery tooling is already merged on main. The existing
+v1.0.0 source does not contain later preview additions. Preview changes require
+separate review/publication; runtime assets must never be public release assets.
+
+## Choose preview or real inference / Önizleme veya gerçek analiz
+
+**Interface Preview needs no private files.** Its numeric values and image slots
+are invented UI fixtures, explicitly labeled in both languages. It reuses the real
+layout and project overview, but disables upload, inference, calibration and all
+PDF/JSON/XAI exports. Accepted cohort results in the project overview remain real
+aggregate research results; they are separate from fixture values marked `*`.
+Preview setup installs the pinned application dependencies to reuse existing
+components (including PyTorch); it does not download weights, MRI or templates.
+
+**Full research application** requires the unchanged authorized private runtime.
+It continues to verify every original frozen hash and provenance constraint.
+No fixture can enter full inference or its reports. Stop one server before opening
+the other, or specify a different `--port`.
+
+### Exact Python provisioning — verified macOS route
+
+Install uv via the [official installation guide](https://docs.astral.sh/uv/getting-started/installation/)
+(e.g. Homebrew `brew install uv`, or Windows `winget install --id=astral-sh.uv -e`).
+uv uses Astral's [python-build-standalone distributions](https://docs.astral.sh/uv/guides/install-python/),
+not an assumed python.org desktop installer. Provision an exact managed interpreter:
+
+```sh
+uv python install 3.11.17
+uv run --managed-python --no-project --python 3.11.17 python --version
+```
+
+The second command must report **Python 3.11.17**. Downloads use uv's distribution
+verification; fail if that exact platform build is unavailable. Do not downgrade or
+relax version checks. Keep the managed interpreter installed while its environments
+are in use. uv 0.13.12, its official PyPI wheel SHA-256 and an actual managed macOS
+3.11.17 installation were verified for this delivery. Windows provisioning remains
+unexecuted. Existing exact-Python installations remain supported.
+
+### Preview setup and launch (macOS / Windows)
+
+From an extracted source folder, run this once in Terminal or Command Prompt:
+
+```sh
+uv run --managed-python --no-project --python 3.11.17 python scripts/instructor.py preview-setup
+```
+
+macOS: `bash launch-preview-macos.command`. Windows: `launch-preview-windows.cmd`.
+Open **http://127.0.0.1:8501**. Use **Inspect synthetic result layout** and English/Türkçe.
+`--check` verifies preview dependencies without starting a server; `--port 8502`
+selects another loopback port. Setup refuses an existing `.venv-preview`; it never
+creates a local inference config or installs private artifacts. It leaves existing
+full environments and private files alone. No fixture reports can be downloaded.
+
+**Türkçe:** uv'yi resmî kurulum kılavuzundan kurun. `uv python install 3.11.17` ile
+kesin sürümü edinin; yukarıdaki `preview-setup` komutunu çalıştırın. macOS'ta
+`bash launch-preview-macos.command`, Windows'ta `launch-preview-windows.cmd` ile açın.
+Dil seçin ve **Yapay sonuç düzenini incele** kutusunu işaretleyin. MRI yükleme, gerçek
+analiz ve rapor indirme kapalıdır. Örnekler bilimsel sonuç değildir. Özel dosya gerekmez.
+
+### Full setup with managed Python
+
+```sh
+uv run --managed-python --no-project --python 3.11.17 python scripts/instructor.py setup --runtime-zip "/path/runtime.zip" --sha256 "OWNER_SHA256" --device cpu
+```
+
+Then launch macOS `bash launch-macos.command` or Windows `launch-windows.cmd`.
+Paths with spaces must be quoted; use a Windows path in Command Prompt. For MPS use
+`--device auto`. The original commands below also work with an existing exact
+interpreter. No frozen full-inference dependency or integrity check is relaxed.
+
+**Türkçe:** Tam analiz için izinli özel ZIP ve ayrı iletilen SHA-256 gerekir.
+Yukarıdaki `setup` komutunda kendi yolunuzu/özeti kullanın; ardından tam uygulamanın
+başlatma betiğini açın. Önizleme, gerçek modelin veya referans dağılımının yerine geçmez.
 
 ### Prerequisites
 
@@ -173,3 +242,38 @@ technical smoke, not a test-set evaluation or new scientific result. Private inp
 and outputs are not in the delivery archive. The full regression suite passed
 339 tests (331 existing + 8 delivery checks); Ruff and Git diff checks passed.
 No native Windows environment was available; Windows remains unverified.
+
+## Minimized candidate and remaining restrictions
+
+A separately versioned **private model-only-v1** candidate removes checkpoint
+training/validation identifiers and retains only tensors plus kind, mean age and
+epoch metadata. Strict tensor equality, CPU prediction and all 15 Grad-CAM maps
+were exactly equal on the same saved normalized training-subject smoke input.
+This is a technical parity check, not a new scientific evaluation.
+
+The candidate is **not a complete runtime**, is not installed by these scripts and
+must not be substituted into the frozen config (its checksum differs). Exact
+reference percentiles still require the original empirical BAG samples. Removing
+identifiers would not make those individual values unrestricted. No replacement
+IDs or reference samples were generated; the original private runtime remains the
+only full-functionality delivery path. Candidate weights still require redistribution
+approval even with identifier-free metadata. Nothing is approved for public upload.
+
+**Türkçe:** Özel model adayı kimlik metadatasını kaldırır; tam çalışma paketi değildir.
+Tam yüzdelikler özgün, kısıtlı BAG örneklerini gerektirir. Kimliklerin silinmesi bu
+örnekleri serbest veri yapmaz. Dondurulmuş ayarlar veya sağlama kontrolleri değiştirilmez.
+
+The IXI, TemplateFlow and TorchVision conditions above were reviewed again; project
+licensing and model/derived-data redistribution authorization remain unresolved.
+No project license is assigned. New preview screenshots contain only public text,
+synthetic fixture numbers and explicitly non-MRI/non-Grad-CAM placeholder panels.
+
+## Preview verification — 2026-12-04
+
+342 regression tests passed in one full run; Ruff, pip check and diff checks passed.
+A fresh source copy without `artifacts/` or a local inference config installed and
+launched using the newly downloaded uv-managed Python 3.11.17. EN/TR preview,
+synthetic labels, disabled MRI entry/inference/exports and unchanged original
+runtime/ZIP checksums passed. The two README screenshots come only from that clean
+preview. Native Windows and Windows interpreter provisioning remain unverified.
+No locked-test evaluation, training, refitting or release modification occurred.
