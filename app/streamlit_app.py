@@ -125,9 +125,7 @@ HERO = """
 def clear_analysis():
     for key in ("analysis_bundle", "analysis_error", "localized_pdf"):
         st.session_state.pop(key, None)
-    st.session_state["upload_generation"] = (
-        st.session_state.get("upload_generation", 0) + 1
-    )
+    st.session_state["upload_generation"] = st.session_state.get("upload_generation", 0) + 1
     st.rerun()
 
 
@@ -138,23 +136,44 @@ def translator(language):
     return t
 
 
-def display_result(bundle, language):
+def display_result(bundle, language, *, preview=False):
     t = translator(language)
 
     def f(value, digits=2, signed=False):
-        return format_number(value, language, digits, signed)
+        return format_number(value, language, digits, signed) + (" *" if preview else "")
 
     def msg(value):
+        if preview and value == "not_run":
+            return t("Not run", "Çalıştırılmadı")
         return report_message(value, language)
 
     result = bundle.result
+    if preview:
+        st.warning(
+            t(
+                "SYNTHETIC RESULT LAYOUT — every * value is invented, not a prediction.",
+                "YAPAY SONUÇ DÜZENİ — her * değer uydurma arayüz örneğidir; tahmin değildir.",
+            )
+        )
     year = t("years", "yıl")
     st.divider()
-    st.subheader(t("Analysis results", "Analiz sonuçları"))
+    st.subheader(
+        t("Synthetic result layout", "Yapay sonuç düzeni")
+        if preview
+        else t("Analysis results", "Analiz sonuçları")
+    )
     st.caption(
         t(
-            ("Individual research estimate · not a clinical assessment"),
-            ("Bireysel araştırma tahmini · klinik değerlendirme değildir"),
+            (
+                "Synthetic UI values · no real analysis"
+                if preview
+                else "Individual research estimate · not a clinical assessment"
+            ),
+            (
+                "Yapay arayüz değerleri · gerçek analiz yok"
+                if preview
+                else "Bireysel araştırma tahmini · klinik değerlendirme değildir"
+            ),
         )
     )
     if AGE_WARNING in result.warnings:
@@ -185,9 +204,7 @@ def display_result(bundle, language):
         )
     )
     with st.container(border=True):
-        st.markdown(
-            "**" + t("How the result was calculated", "Sonuç nasıl hesaplandı?") + "**"
-        )
+        st.markdown("**" + t("How the result was calculated", "Sonuç nasıl hesaplandı?") + "**")
         a, b, c = st.columns(3)
         a.metric(
             t("Raw model prediction", "Modelin ham tahmini"),
@@ -216,7 +233,28 @@ def display_result(bundle, language):
                 ),
             )
         )
-    copy = research_copy(result, language)
+    copy = (
+        research_copy(result, language)
+        if not preview
+        else {
+            "title": t("Synthetic interpretation layout", "Yapay yorum düzeni"),
+            "meaning": t(
+                "Invented numbers demonstrate card layout only.",
+                "Uydurma sayılar yalnızca kart düzenini gösterir.",
+            ),
+            "context": t(
+                "No individual or cohort finding is represented here.",
+                "Burada bireysel veya grup bulgusu sunulmaz.",
+            ),
+            "caution": t(
+                "No model or calibration was run.", "Model veya kalibrasyon çalıştırılmadı."
+            ),
+            "boundary": t(
+                "Not scientific evidence or a medical report.",
+                "Bilimsel kanıt veya tıbbi rapor değildir.",
+            ),
+        }
+    )
     with st.container(border=True):
         st.markdown("### " + t("Research interpretation", "Bilimsel sonuç yorumu"))
         st.markdown("**" + copy["title"] + "**")
@@ -260,22 +298,15 @@ def display_result(bundle, language):
                     "From raw prediction and past validation errors; not an"
                     " individual confidence interval."
                 ),
-                (
-                    "Ham tahmin ve geçmiş doğrulama hatalarından; bireysel "
-                    "güven aralığı değildir."
-                ),
+                ("Ham tahmin ve geçmiş doğrulama hatalarından; bireysel güven aralığı değildir."),
             )
         )
     records = result.xai["slices"]
     zero = sum(bool(r.get("zero_positive_map")) for r in records)
     limitations = list(dict.fromkeys(LIMITATIONS))
-    notes = [
-        w
-        for w in dict.fromkeys(result.warnings)
-        if w not in limitations and w != AGE_WARNING
-    ]
+    notes = [w for w in dict.fromkeys(result.warnings) if w not in limitations and w != AGE_WARNING]
     reg = result.registration_qc["status"]
-    if reg != "passed":
+    if reg != "passed" and not preview:
         st.warning(
             t("Registration: ", "Hizalama: ")
             + msg(reg)
@@ -299,27 +330,42 @@ def display_result(bundle, language):
         "sagittal": t("Sagittal", "Sagital"),
     }
     with gallery:
-        st.markdown("#### " + t("Representative views", "Temsilci MRI kesitleri"))
-        st.write(msg(XAI_WORDING))
-        low, high = t("0 · Low", "0 · Düşük"), t("1 · High", "1 · Yüksek")
         st.markdown(
-            '<div class="ba-legend"><div class="ba-scale"></div>'
-            '<div class="ba-scale-labels">'
-            f"<span>{low}</span><span>{high}</span></div></div>",
-            unsafe_allow_html=True,
-        )
-        st.caption(
-            t(
-                (
-                    "Scale before MRI blending. Each slice is normalized "
-                    "independently. Colors are not disease probabilities."
-                ),
-                (
-                    "MRI ile birleştirme öncesi skala. Her kesit ayrı "
-                    "normalize edilir. Renkler hastalık olasılığı değildir."
-                ),
+            "#### "
+            + (
+                t("Synthetic image slots", "Yapay görüntü alanları")
+                if preview
+                else t("Representative views", "Temsilci MRI kesitleri")
             )
         )
+        st.write(
+            t(
+                "Synthetic image slots only; no MRI or Grad-CAM was generated.",
+                "Yalnızca yapay görüntü alanları; MRI veya Grad-CAM üretilmedi.",
+            )
+            if preview
+            else msg(XAI_WORDING)
+        )
+        if not preview:
+            low, high = t("0 · Low", "0 · Düşük"), t("1 · High", "1 · Yüksek")
+            st.markdown(
+                '<div class="ba-legend"><div class="ba-scale"></div>'
+                '<div class="ba-scale-labels">'
+                f"<span>{low}</span><span>{high}</span></div></div>",
+                unsafe_allow_html=True,
+            )
+            st.caption(
+                t(
+                    (
+                        "Scale before MRI blending. Each slice is normalized "
+                        "independently. Colors are not disease probabilities."
+                    ),
+                    (
+                        "MRI ile birleştirme öncesi skala. Her kesit ayrı "
+                        "normalize edilir. Renkler hastalık olasılığı değildir."
+                    ),
+                )
+            )
         reps = [r for r in records if r["representative"]]
         for column, record in zip(st.columns(3), reps, strict=True):
             with column, st.container(border=True):
@@ -327,19 +373,24 @@ def display_result(bundle, language):
                 st.image(
                     bundle.files[record["image"]],
                     width="stretch",
-                    caption=t("MNI index ", "MNI kesiti ")
+                    caption=(
+                        t("UI slot ", "Arayüz alanı ")
+                        if preview
+                        else t("MNI index ", "MNI kesiti ")
+                    )
                     + str(record["mni_slice_index"]),
                 )
                 if record.get("zero_positive_map", False):
                     st.caption(t("Zero positive map", "Pozitif atıf haritası sıfır"))
-        st.caption(
-            t(
-                f"{len(records) - zero}/{len(records)} nonzero positive maps; "
-                f"{zero} zero maps. Nonzero maps do not establish explanation quality.",
-                f"{len(records) - zero}/{len(records)} sıfır olmayan pozitif harita; "
-                f"{zero} sıfır harita. Bu sayılar açıklama kalitesini kanıtlamaz.",
+        if not preview:
+            st.caption(
+                t(
+                    f"{len(records) - zero}/{len(records)} nonzero positive maps; "
+                    f"{zero} zero maps. Nonzero maps do not establish explanation quality.",
+                    f"{len(records) - zero}/{len(records)} sıfır olmayan pozitif harita; "
+                    f"{zero} sıfır harita. Bu sayılar açıklama kalitesini kanıtlamaz.",
+                )
             )
-        )
         with st.expander(
             t("Explore all 15 input slices", "15 giriş kesitinin tamamını incele"),
             expanded=True,
@@ -353,7 +404,11 @@ def display_result(bundle, language):
             )
             subset = [r for r in records if r["view"] == view]
             selected = st.select_slider(
-                t("MNI slice index", "MNI kesit indeksi"),
+                (
+                    t("UI slot", "Arayüz alanı")
+                    if preview
+                    else t("MNI slice index", "MNI kesit indeksi")
+                ),
                 options=[r["mni_slice_index"] for r in subset],
                 value=subset[len(subset) // 2]["mni_slice_index"],
                 key=f"slice_{result.analysis_id}_{view}",
@@ -364,20 +419,14 @@ def display_result(bundle, language):
                 st.image(
                     bundle.files[record["image"]],
                     width="stretch",
-                    caption=f"{names[view]} · MNI {selected}",
+                    caption=f"{names[view]} · {'UI' if preview else 'MNI'} {selected}",
                 )
                 if record.get("zero_positive_map", False):
                     st.caption(t("Zero positive map", "Pozitif atıf haritası sıfır"))
         st.caption(
             t(
-                (
-                    "Attribution explains the raw prediction, not disease "
-                    "or causal anatomy."
-                ),
-                (
-                    "Atıf ham tahminle ilişkilidir; hastalığı veya nedensel"
-                    " anatomiyi açıklamaz."
-                ),
+                ("Attribution explains the raw prediction, not disease or causal anatomy."),
+                ("Atıf ham tahminle ilişkilidir; hastalığı veya nedensel anatomiyi açıklamaz."),
             )
         )
     with status:
@@ -387,7 +436,14 @@ def display_result(bundle, language):
             msg(result.preprocessing_qc["status"]),
         )
         b.metric(t("Rigid registration", "Rijit hizalama"), msg(reg))
-        st.caption("193 × 229 × 193 · 1 mm · MNI152NLin2009cAsym · S2/O0")
+        st.caption(
+            t(
+                "No image or template was processed in preview.",
+                "Önizlemede görüntü veya şablon işlenmedi.",
+            )
+            if preview
+            else "193 × 229 × 193 · 1 mm · MNI152NLin2009cAsym · S2/O0"
+        )
         st.caption(
             t(
                 "Numerical QC does not certify anatomical alignment.",
@@ -413,9 +469,7 @@ def display_result(bundle, language):
             )
     with context:
         st.write(msg(RESEARCH_DISCLAIMER))
-        st.markdown(
-            "**" + t("Measured IXI performance", "Ölçülen IXI performansı") + "**"
-        )
+        st.markdown("**" + t("Measured IXI performance", "Ölçülen IXI performansı") + "**")
         st.write(
             t(
                 (
@@ -435,9 +489,7 @@ def display_result(bundle, language):
         st.caption(msg(interval["scope"]))
     with provenance:
         st.caption(
-            t("Anonymous analysis ID", "Anonim analiz kimliği")
-            + " · "
-            + result.timestamp_utc
+            t("Anonymous analysis ID", "Anonim analiz kimliği") + " · " + result.timestamp_utc
         )
         st.code(result.analysis_id, language=None)
         with st.expander(
@@ -445,6 +497,16 @@ def display_result(bundle, language):
         ):
             st.json(result.provenance)
     st.subheader(t("Export analysis", "Analizi dışa aktar"))
+    if preview:
+        st.info(
+            t(
+                "Exports disabled in Interface Preview. No research report is generated.",
+                "Arayüz Önizlemesinde dışa aktarım kapalıdır. Araştırma raporu üretilmez.",
+            )
+        )
+        for column, label in zip(st.columns(3), ("PDF", "JSON", "XAI"), strict=True):
+            column.button(label + t(" — disabled", " — kapalı"), disabled=True)
+        return
     st.caption(
         t(
             (
@@ -534,6 +596,10 @@ def main():
         width="stretch",
     ):
         clear_analysis()
+    preview = os.environ.get("BRAINAGE_INTERFACE_PREVIEW") == "1"
+    if preview:
+        st.session_state.pop("analysis_bundle", None)
+        st.session_state.pop("localized_pdf", None)
     has_result = "analysis_bundle" in st.session_state
     if not has_result:
         hero = HERO
@@ -573,17 +639,33 @@ def main():
         )
         st.caption(
             t(
-                (
-                    "Research use only · BAG is not a diagnosis · No "
-                    "external clinical validation"
-                ),
+                ("Research use only · BAG is not a diagnosis · No external clinical validation"),
                 ("Araştırma amaçlı · BAG tanı değildir · Dış klinik doğrulama yoktur"),
             )
         )
-    config_path = Path(
-        os.environ.get(
-            "BRAINAGE_INFERENCE_CONFIG", str(ROOT / "configs/inference.local.yaml")
+    if preview:
+        from app.preview_fixtures import NOTICE, preview_bundle
+
+        st.warning(NOTICE)
+        st.caption(
+            t(
+                "Example values marked * are synthetic, not accepted study results.",
+                "* işaretli örnek değerler yapaydır; kabul edilmiş çalışma sonuçları değildir.",
+            )
         )
+        with st.form("preview-disabled-analysis"):
+            st.file_uploader(t("MRI upload disabled", "MRI yükleme kapalı"), disabled=True)
+            st.number_input(t("Age entry disabled", "Yaş girişi kapalı"), disabled=True)
+            st.form_submit_button(
+                t("Real inference disabled", "Gerçek analiz kapalı"), disabled=True
+            )
+        with st.expander(t("About the project", "Proje hakkında")):
+            render_project_overview(language)
+        if st.checkbox(t("Inspect synthetic result layout", "Yapay sonuç düzenini incele")):
+            display_result(preview_bundle(), language, preview=True)
+        return
+    config_path = Path(
+        os.environ.get("BRAINAGE_INFERENCE_CONFIG", str(ROOT / "configs/inference.local.yaml"))
     )
     ready, config = True, None
     try:
@@ -628,10 +710,7 @@ def main():
                             "One 3D NIfTI (.nii or .nii.gz). T1 modality cannot be "
                             "verified automatically."
                         ),
-                        (
-                            "Bir 3B NIfTI (.nii veya .nii.gz). T1 türü otomatik "
-                            "doğrulanamaz."
-                        ),
+                        ("Bir 3B NIfTI (.nii veya .nii.gz). T1 türü otomatik doğrulanamaz."),
                     ),
                 )
             with age_col:

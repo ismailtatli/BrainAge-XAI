@@ -2,21 +2,42 @@
 
 ## Quick Start / Hızlı başlangıç
 
-**Instructor delivery requires source code + a separately authorized private runtime ZIP.**
-GitHub's source download does not include the accepted weights, calibration/reference
-or templates. Install **Python 3.11.17**, extract the source folder, then follow
-[INSTALLATION.md — macOS / Windows, English / Türkçe](INSTALLATION.md).
+**Two distinct paths / İki ayrı kullanım:**
 
-- macOS: `bash setup-macos.command --runtime-zip "/path/runtime.zip" --sha256 "OWNER_SHA256" --device cpu`,
-  then `bash launch-macos.command`.
-- Windows Command Prompt: `setup-windows.cmd --runtime-zip "C:\path\runtime.zip" --sha256 "OWNER_SHA256" --device cpu`,
-  then `launch-windows.cmd` (**native Windows validation pending**).
-- Open **http://127.0.0.1:8501**; select English/Türkçe, upload an authorized MRI,
-  enter age, inspect BAG/Grad-CAM and download PDF/JSON. No training is needed.
+| Mode / Mod | Resources / Dosyalar | What works / İşlev |
+|---|---|---|
+| **Interface Preview / Arayüz Önizlemesi** | Public source only / Yalnızca kaynak kod | Bilingual layout and project overview; explicitly synthetic fixtures. No MRI analysis or exports. |
+| **Full research application / Tam araştırma uygulaması** | Separately authorized private runtime / İzinli özel çalışma paketi | Real MRI inference, BAG/reference, 15 Grad-CAM maps, bilingual PDF/JSON. |
 
-Setup uses a separate environment, preserves existing files and verifies frozen
-checksums. Keep the runtime ZIP private; it contains validation participant identifiers.
+Install [uv from its official instructions](https://docs.astral.sh/uv/getting-started/installation/),
+extract the source, and provision exact Python (a python.org binary installer is **not** assumed):
 
+```sh
+uv python install 3.11.17
+uv run --managed-python --no-project --python 3.11.17 python scripts/instructor.py preview-setup
+```
+
+Launch **macOS**: `bash launch-preview-macos.command`; **Windows Command Prompt**:
+`launch-preview-windows.cmd` (native Windows validation pending). Open
+**http://127.0.0.1:8501**; select English/Türkçe and inspect the synthetic layout.
+
+**Türkçe:** Önizleme özel model/veri istemez. Yukarıdaki komutlarla Python ve önizleme
+ortamını kurun; işletim sisteminize uygun başlatma betiğini çalıştırın. Örnek sayılar
+ve paneller yapaydır; gerçek tahmin, MRI veya bilimsel kanıt değildir.
+
+For **real inference**, use the unchanged private six-artifact runtime and the
+[full installation instructions / tam kurulum](INSTALLATION.md). Preview never
+loads or substitutes it. No training is required. PR #6's delivery scripts are
+already merged; these new preview additions need a separate review/publication.
+
+### Public interface gallery / Açık arayüz galerisi
+
+Actual preview screenshots; synthetic UI fixtures only. No participant MRI,
+BAG samples or Grad-CAM data. / Yalnızca yapay arayüz örnekleri; katılımcı verisi yok.
+
+| English overview | Türkçe synthetic layout |
+|---|---|
+| ![Interface Preview: public English overview](docs/preview/overview-en.png) | ![Arayüz Önizlemesi: yapay Türkçe sonuç düzeni](docs/preview/layout-tr.png) |
 
 **Structural MRI brain-age estimation, research reference context and explainable
 model reporting — in a private local workflow.**

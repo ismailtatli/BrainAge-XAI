@@ -278,3 +278,6 @@ reports/*
 
 # Isolated instructor installation (never distribute environments)
 .venv-instructor/
+
+# Public interface preview environment
+.venv-preview/
